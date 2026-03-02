@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<style>
+
+   
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+    background:linear-gradient(135deg,#141e30,#243b55);
+    background-image: url(https://plus.unsplash.com/premium_photo-1764702215463-106289a4fafe?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDQ5fHx8ZW58MHx8fHx8);
+    object-fit: cover;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+/* Animated Floating Gradient */
+body::before{
+    content:"";
+    position:absolute;
+    width:600px;
+    height:600px;
+    background:radial-gradient(circle,#e8ee4255,transparent 70%);
+    animation:move 8s infinite alternate;
+}
+
+@keyframes move{
+    from{transform:translate(-150px,-150px);}
+    to{transform:translate(150px,150px);}
+}
+
+.container{
+    width:480px;
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(15px);
+    border-radius:20px;
+    padding:30px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.4);
+    color:#fff;
+    z-index:2;
+}
+
+h2{
+    text-align:center;
+    margin-bottom:20px;
+    letter-spacing:1px;
+}
+
+.balance{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.balance h1{
+    font-size:32px;
+}
+
+.summary{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:20px;
+}
+
+.card{
+    width:48%;
+    padding:15px;
+    border-radius:15px;
+    text-align:center;
+}
+
+.income{
+    background:rgba(0,255,150,0.2);
+    color:#00ff99;
+}
+
+.expense{
+    background:rgba(255,0,100,0.2);
+    color:#ff4d6d;
+}
+
+form input, form select{
+    width:100%;
+    padding:10px;
+    margin:8px 0;
+    border:none;
+    border-radius:8px;
+    outline:none;
+}
+
+form button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:linear-gradient(90deg,#00c6ff,#0072ff);
+    color:#fff;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+form button:hover{
+    transform:scale(1.05);
+}
+
+ul{
+    list-style:none;
+    max-height:180px;
+    overflow-y:auto;
+    margin-top:10px;
+}
+
+li{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px;
+    margin:6px 0;
+    border-radius:10px;
+    background:rgba(255,255,255,0.1);
+    animation:fade 0.3s ease-in-out;
+}
+
+@keyframes fade{
+    from{opacity:0;transform:translateY(-5px);}
+    to{opacity:1;transform:translateY(0);}
+}
+
+.plus{
+    border-left:4px solid #00ff99;
+}
+
+.minus{
+    border-left:4px solid #ff4d6d;
+}
+
+.delete{
+    background:#ff4d6d;
+    border:none;
+    color:#fff;
+    padding:4px 8px;
+    border-radius:5px;
+    cursor:pointer;
+}
+</style>
+<body>
+    <div class="container">
+    <h2>EXPENSE TRACKER</h2>
+
+    <div class="balance">
+        <p>Your Balance</p>
+        <h1 id="balance">$0.00</h1>
+    </div>
+
+    <div class="summary">
+        <div class="card income">
+            <p>Income</p>
+            <h3 id="income">$0.00</h3>
+        </div>
+        <div class="card expense">
+            <p>Expense</p>
+            <h3 id="expense">$0.00</h3>
+        </div>
+    </div>
+
+    <form id="form">
+        <input type="text" id="text" placeholder="Description" required>
+        <input type="number" id="amount" placeholder="Amount (negative = expense)" required>
+        <input type="date" id="date" required>
+        <select id="category">
+            <option value="General">General</option>
+            <option value="Food">Food</option>
+            <option value="Travel">Travel</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Bills">Bills</option>
+        </select>
+        <button>Add Transaction</button>
+    </form>
+
+    <ul id="list"></ul>
+</div>
+
+<script>
+const balance=document.getElementById("balance");
+const incomeEl=document.getElementById("income");
+const expenseEl=document.getElementById("expense");
+const list=document.getElementById("list");
+const form=document.getElementById("form");
+
+let transactions=JSON.parse(localStorage.getItem("transactions"))||[];
+
+function addTransaction(e){
+    e.preventDefault();
+
+    const transaction={
+        id:Date.now(),
+        text:text.value,
+        amount:+amount.value,
+        date:date.value,
+        category:category.value
+    };
+
+    transactions.push(transaction);
+    updateLocalStorage();
+    init();
+    form.reset();
+}
+
+function addDOM(transaction){
+    const li=document.createElement("li");
+    li.classList.add(transaction.amount<0?"minus":"plus");
+
+    li.innerHTML=`
+        <div>
+            <strong>${transaction.text}</strong><br>
+            <small>${transaction.category} | ${transaction.date}</small>
+        </div>
+        <div>
+            $${transaction.amount}
+            <button class="delete" onclick="remove(${transaction.id})">x</button>
+        </div>
+    `;
+    list.appendChild(li);
+}
+
+function updateValues(){
+    const amounts=transactions.map(t=>t.amount);
+    const total=amounts.reduce((a,b)=>a+b,0).toFixed(2);
+    const income=amounts.filter(a=>a>0).reduce((a,b)=>a+b,0).toFixed(2);
+    const expense=(amounts.filter(a=>a<0).reduce((a,b)=>a+b,0)*-1).toFixed(2);
+
+    balance.innerText="$"+total;
+    incomeEl.innerText="$"+income;
+    expenseEl.innerText="$"+expense;
+}
+
+function remove(id){
+    transactions=transactions.filter(t=>t.id!==id);
+    updateLocalStorage();
+    init();
+}
+
+function updateLocalStorage(){
+    localStorage.setItem("transactions",JSON.stringify(transactions));
+}
+
+function init(){
+    list.innerHTML="";
+    transactions.forEach(addDOM);
+    updateValues();
+}
+
+form.addEventListener("submit",addTransaction);
+init();
+</script>
+
+</body>
+</html>
